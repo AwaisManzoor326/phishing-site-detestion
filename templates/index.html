@@ -1,0 +1,75 @@
+<!--  for testing -> https://chatgpt.com/ -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Phishing URL Detector</title>
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; display: flex; justify-content: center; align-items: center; height: 100vh; margin: 0; background-color: #f0f2f5; }
+        .container { background: white; padding: 30px; border-radius: 12px; box-shadow: 0 8px 24px rgba(0,0,0,0.1); width: 100%; max-width: 450px; text-align: center; }
+        h1 { color: #1c1e21; margin-bottom: 20px; font-size: 24px; }
+        input { width: 100%; padding: 12px; margin-bottom: 15px; border: 1px solid #ddd; border-radius: 8px; box-sizing: border-box; font-size: 16px; }
+        button { width: 100%; padding: 12px; background-color: #007bff; color: white; border: none; border-radius: 8px; font-size: 16px; cursor: pointer; transition: background 0.3s; }
+        button:hover { background-color: #0056b3; }
+        #output { margin-top: 25px; padding: 15px; border-radius: 8px; display: none; }
+        .result-text { font-size: 18px; font-weight: bold; margin-bottom: 5px; }
+        .confidence-text { color: #606770; font-size: 14px; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Phishing Detector</h1>
+        <input type="text" id="urlInput" placeholder="Paste URL here (e.g., http://...)">
+        <button onclick="analyzeUrl()">Check Safety</button>
+        
+        <div id="output">
+            <div class="result-text" id="resultDisplay"></div>
+            <div class="confidence-text" id="confidenceDisplay"></div>
+        </div>
+    </div>
+
+    <script>
+        async function analyzeUrl() {
+            const url = document.getElementById('urlInput').value;
+            const outputDiv = document.getElementById('output');
+            const resultDisplay = document.getElementById('resultDisplay');
+            const confidenceDisplay = document.getElementById('confidenceDisplay');
+
+            if (!url) {
+                alert("Please enter a URL first.");
+                return;
+            }
+
+            // Show loading state
+            outputDiv.style.display = "block";
+            resultDisplay.innerText = "Processing...";
+            confidenceDisplay.innerText = "";
+
+            try {
+                // Fetch calls the /predict route in app.py
+                const response = await fetch('/predict', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ url: url })
+                });
+
+                const data = await response.json();
+
+                if (data.error) {
+                    resultDisplay.style.color = "red";
+                    resultDisplay.innerText = "Error: " + data.error;
+                } else {
+                    resultDisplay.style.color = data.result.includes('❌') ? "#d93025" : "#188038";
+                    resultDisplay.innerText = data.result;
+                    confidenceDisplay.innerText = "Prediction Confidence: " + data.confidence;
+                }
+            } catch (error) {
+                resultDisplay.style.color = "red";
+                resultDisplay.innerText = "Server Error. Check if Flask is running.";
+                console.error("Fetch Error:", error);
+            }
+        }
+    </script>
+</body>
+</html>
